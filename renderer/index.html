@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+    content="
+      default-src 'self';
+      script-src 'self';
+      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+      font-src 'self' https://fonts.gstatic.com;
+      img-src 'self' data:;
+    ">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoStock — Gestion de Stock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── Custom Title Bar ────────────────────────────────────────────────── -->
+  <div class="titlebar">
+    <div class="titlebar-drag">
+      <span class="titlebar-logo">⚙</span>
+      <span class="titlebar-name">AutoStock</span>
+      <span class="titlebar-sub">Pièces automobiles</span>
+    </div>
+    <div class="window-controls">
+      <button id="btn-win-min"   class="wc-btn wc-min"   title="Réduire">─</button>
+      <button id="btn-win-max"   class="wc-btn wc-max"   title="Agrandir">□</button>
+      <button id="btn-win-close" class="wc-btn wc-close" title="Fermer">✕</button>
+    </div>
+  </div>
+
+  <!-- ── App Layout ──────────────────────────────────────────────────────── -->
+  <div id="app-screen">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="sidebar-icon">⚙</span>
+        <span class="sidebar-title">AutoStock</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-link active" data-view="dashboard">
+          <span class="nav-icon">⬛</span>
+          <span>Tableau de bord</span>
+        </button>
+        <button class="nav-link" data-view="products">
+          <span class="nav-icon">📦</span>
+          <span>Produits</span>
+        </button>
+        <button class="nav-link" data-view="alerts">
+          <span class="nav-icon">⚠️</span>
+          <span>Alertes stock</span>
+        </button>
+      </nav>
+
+      <!-- Export buttons in sidebar footer -->
+      <div class="sidebar-exports">
+        <p class="export-label">Exporter</p>
+        <button id="btn-export-excel" class="btn-export btn-excel">
+          <span>📊</span> Excel (.xlsx)
+        </button>
+        <button id="btn-export-json" class="btn-export btn-json">
+          <span>{ }</span> JSON
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+      <!-- ── DASHBOARD ──────────────────────────────────────────────────── -->
+      <div id="view-dashboard" class="view active">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title">Tableau de bord</h2>
+            <p class="view-subtitle">Vue d'ensemble du stock en temps réel</p>
+          </div>
+          <button id="btn-add-product-dash" class="btn-primary">+ Ajouter un produit</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card stat-blue">
+            <div class="stat-icon">📦</div>
+            <div class="stat-body">
+              <span class="stat-label">Total produits</span>
+              <span class="stat-value" id="stat-total">—</span>
+            </div>
+          </div>
+          <div class="stat-card stat-red">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-body">
+              <span class="stat-label">Alertes stock bas</span>
+              <span class="stat-value" id="stat-alerts">—</span>
+            </div>
+          </div>
+          <div class="stat-card stat-green">
+            <div class="stat-icon">💰</div>
+            <div class="stat-body">
+              <span class="stat-label">Valeur totale du stock</span>
+              <span class="stat-value" id="stat-value">—</span>
+            </div>
+          </div>
+          <div class="stat-card stat-amber">
+            <div class="stat-icon">📈</div>
+            <div class="stat-body">
+              <span class="stat-label">Catégories</span>
+              <span class="stat-value" id="stat-cats">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3 class="section-title">Produits récents</h3>
+          <div id="recent-products"></div>
+        </div>
+      </div>
+
+      <!-- ── PRODUCTS ───────────────────────────────────────────────────── -->
+      <div id="view-products" class="view">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title">Gestion des produits</h2>
+            <p class="view-subtitle">Ajoutez, modifiez ou supprimez vos pièces</p>
+          </div>
+          <div class="header-actions">
+            <div class="search-wrapper">
+              <span class="search-icon">🔍</span>
+              <input id="search-input" type="text" placeholder="Rechercher un produit…" class="search-input" />
+            </div>
+            <button id="btn-add-product" class="btn-primary">+ Ajouter</button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Produit</th>
+                <th>Catégorie</th>
+                <th class="text-right">Prix (TND)</th>
+                <th class="text-right">Quantité</th>
+                <th class="text-right">Stock Min.</th>
+                <th class="text-right">Valeur stock</th>
+                <th>Date ajout</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="products-tbody">
+              <tr><td colspan="8" class="empty-state">Chargement…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── ALERTS ─────────────────────────────────────────────────────── -->
+      <div id="view-alerts" class="view">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title">Alertes de stock</h2>
+            <p class="view-subtitle">Produits dont le stock est inférieur ou égal au seuil minimum</p>
+          </div>
+        </div>
+        <div id="alerts-list"></div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ── Product Modal ─────────────────────────────────────────────────────── -->
+  <div id="product-modal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Ajouter un produit</h3>
+        <button id="btn-modal-close" class="modal-close">✕</button>
+      </div>
+      <form id="product-form" class="modal-body" novalidate>
+        <div class="form-row">
+          <div class="form-group full">
+            <label for="field-name">Nom du produit *</label>
+            <input id="field-name" type="text" placeholder="Ex: Filtre à huile Bosch" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="field-category">Catégorie *</label>
+            <select id="field-category" required>
+              <option value="">— Sélectionner —</option>
+              <option value="Moteur">Moteur</option>
+              <option value="Freins">Freins</option>
+              <option value="Huile & Filtres">Huile &amp; Filtres</option>
+              <option value="Suspension">Suspension</option>
+              <option value="Électrique">Électrique</option>
+              <option value="Transmission">Transmission</option>
+              <option value="Carrosserie">Carrosserie</option>
+              <option value="Climatisation">Climatisation</option>
+              <option value="Autre">Autre</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="field-price">Prix (TND) *</label>
+            <input id="field-price" type="number" min="0" step="0.001" placeholder="0.000" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="field-qty">Quantité en stock *</label>
+            <input id="field-qty" type="number" min="0" step="1" placeholder="0" required />
+          </div>
+          <div class="form-group">
+            <label for="field-min">Seuil minimum *</label>
+            <input id="field-min" type="number" min="0" step="1" placeholder="5" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btn-modal-cancel" class="btn-secondary">Annuler</button>
+          <button type="submit" class="btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Delete Confirmation ───────────────────────────────────────────────── -->
+  <div id="delete-dialog" class="modal-overlay">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Confirmer la suppression</h3>
+      </div>
+      <div class="modal-body">
+        <div class="delete-warning">
+          <div class="delete-icon">🗑️</div>
+          <p>Êtes-vous sûr de vouloir supprimer :</p>
+          <p class="delete-name" id="delete-product-name"></p>
+          <p class="delete-sub">Cette action est irréversible.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-delete-cancel" class="btn-secondary">Annuler</button>
+        <button id="btn-delete-confirm" class="btn-danger">Supprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Toast Container ───────────────────────────────────────────────────── -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
